@@ -4,14 +4,25 @@ This repository contains an implementation of a toy Sparse Autoencoder (SAE) for
 
 ## Setup
 
-Create the Conda environment using the provided environment file:
+Because we are analyzing the residual representations of a massive 9-Billion parameter LLM, it is highly recommended to run this codebase on a high-tier remote server equipped with a GPU (e.g., an NVIDIA A100) via SSH.
 
+**1. Connect to your Remote GPU Server**
+Transfer the repository files to your designated compute node and connect via SSH:
 ```bash
-conda env create -f environment.yml
-conda activate sae_env
+ssh <username>@<your-gpu-server-ip>
+cd <path-to-repository>
 ```
 
-To run the pipeline (gathering data, training SAE, finding features, and running clamping counterfactuals):
+**2. Configure the Python Environment**
+While an `environment.yml` is provided for strict reproducibility, the most streamlined way to set up the dependencies natively on the remote host is utilizing a Python virtual environment with `pip`:
+```bash
+python3 -m venv env 
+source env/bin/activate 
+pip install -r requirements.txt
+```
+
+**3. Execute the SAE Pipeline**
+Run the core script. This sequences the downloading of the `Qwen3.5-9B` weights, dynamically intercepts Layer 20 activations across text inputs, trains the Sparse Autoencoder (L1 Sparse Penalty + MSE Reconstruct), categorizes the features, and prints dynamic counterfactual feature steering outputs.
 ```bash
 python main.py
 ```
