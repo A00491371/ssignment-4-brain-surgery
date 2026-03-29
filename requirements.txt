@@ -1,0 +1,11 @@
+torch
+torchvision
+torchaudio
+transformers>=4.40.0
+accelerate
+datasets
+tqdm
+pandas
+ipywidgets
+matplotlib
+scikit-learn

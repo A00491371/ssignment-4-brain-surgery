@@ -1,0 +1,6 @@
+env/
+data/
+__pycache__/
+*.pt
+*.png
+.DS_Store
