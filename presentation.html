@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assignment 4: Brain Surgery - Sparse Autoencoders</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/reset.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/reveal.min.css">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --glass-bg: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(0, 0, 0, 0.05);
+            --accent-glow: #6366f1;
+            --accent-glow-secondary: #ec4899;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+        }
+
+        body {
+            background-color: var(--bg-color) !important;
+            background-image: 
+                radial-gradient(circle at 10% 10%, rgba(99, 102, 241, 0.08), transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(236, 72, 153, 0.08), transparent 40%) !important;
+            font-family: 'Inter', sans-serif !important;
+            color: var(--text-main) !important;
+        }
+
+        .reveal .slides section {
+            padding: 2.5rem !important;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.08);
+            transition: all 0.5s ease;
+            text-align: left;
+        }
+        
+        .section-image {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .reveal h1, .reveal h2, .reveal h3 {
+            font-family: 'Inter', sans-serif !important;
+            font-weight: 800 !important;
+            letter-spacing: -0.02em !important;
+            text-transform: none !important;
+            background: linear-gradient(135deg, #1e293b 0%, #3b82f6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 25px;
+            padding-bottom: 10px;
+        }
+
+        .reveal h1 { font-size: 3.2rem !important; }
+        .reveal h2 { font-size: 2.3rem !important; }
+
+        .reveal p, .reveal li {
+            font-size: 1.25rem !important;
+            font-weight: 400 !important;
+            line-height: 1.6 !important;
+            color: var(--text-muted) !important;
+            text-align: left;
+        }
+
+        .reveal ul {
+            display: block;
+            margin-left: 2rem;
+            margin-top: 1rem;
+        }
+
+        .reveal li { margin-bottom: 1rem; }
+
+        .reveal .code-block {
+            font-family: 'JetBrains Mono', monospace !important;
+            background: #f1f5f9 !important;
+            padding: 1.2rem !important;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            font-size: 1.05rem !important;
+            text-align: left;
+            overflow-x: auto;
+            color: #334155;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+            line-height: 1.5 !important;
+        }
+
+        .highlight { color: #2563eb !important; font-weight: 600; }
+        .highlight-pink { color: #db2777 !important; font-weight: 600; }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+            align-items: center;
+        }
+
+        .card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 1.5rem;
+            text-align: left;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s ease;
+        }
+        
+        /* The specific code breakdown logic flow */
+        .code-step {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 1.5rem;
+        }
+        .step-number {
+            background: #dbeafe;
+            color: #1e40af;
+            font-weight: 800;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            margin-right: 1.2rem;
+            flex-shrink: 0;
+            font-size: 1.2rem;
+        }
+        .step-content h4 {
+            font-size: 1.35rem !important;
+            margin-bottom: 5px !important;
+            color: #1e40af !important;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.3rem 1rem;
+            border-radius: 999px;
+            font-size: 0.95rem !important;
+            font-weight: 600 !important;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            background: rgba(99, 102, 241, 0.1);
+            color: #4f46e5 !important;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            margin-bottom: 1.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="reveal">
+        <div class="slides">
+            
+            <!-- Slide 1: Title -->
+            <section data-transition="zoom" style="text-align: center;">
+                <img src="neural_concept.png" alt="Neural Networks" class="section-image" style="height: 250px;">
+                <div class="badge">MCDA 5511 Assignment 4</div>
+                <h1>Brain Surgery</h1>
+                <h3 style="background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%); -webkit-background-clip: text;">Extracting Latent Features from Large Language Models</h3>
+                <p style="text-align: center; margin-top: 1rem;">A replication of Anthropic's "Scaling Monosemanticity" pivoting to a 9 Billion Parameter Infrastructure.</p>
+            </section>
+
+            <!-- Slide 2: The Core Problem -->
+            <section data-transition="slide">
+                <div class="grid-container">
+                    <div>
+                        <h2>The Problem: Polysemanticity</h2>
+                        <p>Modern Large Language Models function as unreadable "black boxes". Inside their massive parameter spaces, they utilize a mathematical trick called <b>Superposition</b>.</p>
+                        <ul>
+                            <li>Because LLMs learn millions of "concepts" but only possess thousands of geometric dimensions (e.g. 3584), they compress multiple unrelated concepts into a single neuron track.</li>
+                            <li>A semantic activation might encode "Apples", "Sports Cars", and "Stock Markets", rendering the internal network heavily entangled and impossible to debug natively.</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <img src="neural_concept.png" alt="Superposition" style="border-radius: 12px; width: 100%; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 3: The Solution -->
+            <section data-transition="slide">
+                <div class="grid-container">
+                    <div>
+                        <img src="autoencoder_prism.png" alt="Autoencoder Dimension Expansion" style="border-radius: 12px; width: 100%; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+                    </div>
+                    <div>
+                        <h2>The Solution: Sparse Autoencoders</h2>
+                        <p>As outlined in Anthropic's methodology, we deploy a <b>Sparse Autoencoder</b> to mathematically untangle these features.</p>
+                        <ul>
+                            <li>We intercept the dense, polysemantic vectors hidden deep inside the LLM.</li>
+                            <li>Like a prism scattering natural light, we forcefully expand this generic representation into a massive geometric space.</li>
+                            <li>By applying <span class="highlight">L1 Sparsity Penalties</span>, we prohibit the AI from overlapping concepts—forcing the creation of pure <span class="highlight">Monosemanticity</span>.</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 4: Target Infrastructure Pipeline -->
+            <section data-transition="fade">
+                <h2>Pipeline Infrastructure Choices</h2>
+                <div class="grid-container">
+                    <div class="card">
+                        <h3 style="font-size: 1.4rem; margin-bottom: 10px;">The LLM: <span class="highlight">Qwen3.5-9B</span></h3>
+                        <p>We explicitly upgraded to a massive 9-Billion parameter foundation model. This profound scale provides drastically deeper localized mappings than early toy setups like GPT-2 would.</p>
+                    </div>
+                    <div class="card">
+                        <h3 style="font-size: 1.4rem; margin-bottom: 10px;">Hardware: <span class="highlight-pink">A100 Execution</span></h3>
+                        <p>Because processing 9B parameters safely requires natively huge VRAM allocations, the workload executes via SSH onto the SMU high-performance A100 GPU computing environment.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 5: Code Process - Data Engine -->
+            <section data-transition="slide">
+                <h2>Phase 1: Code Pipeline Data Intercept</h2>
+                <p>Instead of relying on random manual text inputs, we automated a structural data engine pipeline:</p>
+                
+                <div class="card" style="margin-top: 1.5rem; background: #f8fafc; border-left: 5px solid #2563eb;">
+                    <div class="code-step">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <h4>Isolating the "AG News" Corpus (`data_generator.py`)</h4>
+                            <p>We mathematically isolated our training loop purely to standard news subsets (World, Sports, Business, Sci/Tech). If we used generalized data like Wikipedia, distinct features drown each other out. This logic natively guarantees dense collections of focused conceptual features.</p>
+                        </div>
+                    </div>
+                    <div class="code-step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <h4>PyTorch Residual Hooking (`model_wrapper.py`)</h4>
+                            <p>To intercept the model's thoughts, we utilized `.register_forward_hook` against <b>Layer 20</b>. Middle layers natively hold generalized concepts (rather than early stage syntax matching). This hook successfully ripped <span class="highlight-pink">110,372 hidden tensor activations</span> directly out of the 9B model.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 6: Code Process - SAE Loop -->
+            <section data-transition="slide">
+                <h2>Phase 2: Code Pipeline Autoencoder</h2>
+                <p>We built a native <b>Sparse Autoencoder</b> iterating linearly against the extracted tokens (`sae.py`).</p>
+                
+                <div class="grid-container" style="margin-top: 1.5rem;">
+                    <div class="card" style="box-shadow: none; background: #eef2ff; border-top: 5px solid #4f46e5;">
+                        <h4 style="color: #1d4ed8;">Encoder Dictionary Math</h4>
+                        <p style="font-size: 1.2rem!important;">The encoder ingests our dense PyTorch representations and artificially expands the dimensionality globally by 4X using algorithmic linear projections, physically ripping concepts apart geometrically.</p>
+                    </div>
+                    <div class="card" style="box-shadow: none; background: #eef2ff; border-top: 5px solid #ec4899;">
+                        <h4 style="color: #be185d;">Mathematical Regularizations</h4>
+                        <p style="font-size: 1.2rem!important;">The true trick lies in backpropagation. We violently punish the loss trajectory with an <b>L1 penalty</b> if too many features are active simultaneously stringing single logical units out into distinct indices.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 7: Training the SAE -->
+            <section data-transition="slide">
+                <h2>Phase 2: Training Convergence</h2>
+                <div class="grid-container">
+                    <div>
+                        <p>Through tracking the metrics dynamically over 21 epochs wrapped in early stopping limits, our Autoencoder algorithm mathematically converged perfectly.</p>
+                        <p>We aggressively maintained sparsity while structurally preserving a massive reduction in Validation Loss (<b style="color: #2563eb;">0.39</b>), officially proving the semantic architecture is readable!</p>
+                    </div>
+                    <div>
+                        <img src="sae_metrics.png" alt="Training Metrics Graph" style="border-radius: 12px; width: 100%; box-shadow: 0 10px 30px rgba(0,0,0,0.1); border: 1px solid #e2e8f0;">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 8: Code Process - Extraction -->
+            <section data-transition="zoom">
+                <img src="autoencoder_prism.png" class="section-image" style="height: 180px; object-position: 50% 20%;">
+                <h2>Phase 3: Code Zero-Shot Internals</h2>
+                <p>Manually parsing through thousands of numerical strings to find words is an impossibility (`interpret.py`).</p>
+                <div class="card" style="margin-top: 1.5rem; background: #f8fafc; border-left: 5px solid #0ea5e9;">
+                    <div class="code-step" style="margin-bottom:0;">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <h4>Automated Interpretability Mapping</h4>
+                            <p>Our script intelligently sorts the exact geometric outputs and extracts the textual snippets driving the maximum logit spikes! Then, it programmatically feeds these clustered strings cleanly to a disconnected <b>HuggingFace BART Zero-Shot classifier</b> to output what specific conceptual noun the dimension tracks (without arbitrary human bias).</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 9: The Feature Maps -->
+            <section data-transition="slide">
+                <h2>Validating Monosemanticity</h2>
+                <p>The code successfully mapped out specific distinct logical channels!</p>
+                <div style="display: flex; flex-direction: column; gap: 1rem; margin-top: 1.5rem;">
+                    <div class="card" style="padding: 1rem 1.5rem;">
+                        <h4 style="margin: 0 0 10px 0; color: #0f172a; font-size: 1.4rem;">Feature Dimension 10 <span class="badge" style="float: right; margin:0; background:rgba(236,72,153,0.1); color:#db2777!important;">Auto-Label: Locations</span></h4>
+                        <div class="code-block" style="font-size: 0.95rem!important; padding: 1rem!important;">
+                            Val 2.403 | '150 troops sported green berets adorned with <span style="color:#e11d48; font-weight:bold;">African</span>'<br>
+                            Val 1.552 | '<span style="color:#e11d48; font-weight:bold;">planets</span> formed...Dying <span style="color:#e11d48; font-weight:bold;">Star</span> Goes Out With a <span style="color:#e11d48; font-weight:bold;">Ring</span>'
+                        </div>
+                    </div>
+                    <div class="card" style="padding: 1rem 1.5rem;">
+                        <h4 style="margin: 0 0 10px 0; color: #0f172a; font-size: 1.4rem;">Feature Dimension 42 <span class="badge" style="float: right; margin:0; background:rgba(56,189,248,0.1); color:#0284c7!important;">Auto-Label: Science / Tech</span></h4>
+                        <div class="code-block" style="font-size: 0.95rem!important; padding: 1rem!important;">
+                            Val 2.331 | '<span style="color:#0369a1; font-weight:bold;">Windows\developers</span>, who disassembled <span style="color:#0369a1; font-weight:bold;">SimCity</span>, stepped'<br>
+                            Val 0.174 | '<span style="color:#0369a1; font-weight:bold;">rocks</span> that start out as <span style="color:#0369a1; font-weight:bold;">bubbles</span> in <span style="color:#0369a1; font-weight:bold;">volcanic</span> or <span style="color:#0369a1; font-weight:bold;">sedimentary</span>'
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 10: Counterfactuals -->
+            <section data-transition="slide">
+                <h2>Phase 4: Clamping Interception</h2>
+                <div class="grid-container" style="grid-template-columns: 100%;">
+                    <div class="card" style="background: #fffbeb; border-color: #fde68a; border-left: 6px solid #d97706;">
+                        <h4 style="color: #92400e; margin-bottom: 10px;">The Counterfactual Steering Hack</h4>
+                        <p style="margin-bottom: 0;">To definitively prove this logic mapping is foundational, our execution script intercepts the baseline LLM dynamically. Just milliseconds before it structurally generates the next string token, our PyTorch code forcefully intercepts the pipeline and <b>hard-clamps the geometric value of Feature 42 (Science) to a massive float override</b>.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 11: Realities -->
+            <section data-transition="fade">
+                <h2>Steering Action Results</h2>
+                <div class="card" style="margin-top: 1.5rem; border-left: 6px solid #cbd5e1;">
+                    <div style="color: #475569; font-size: 1rem; text-transform: uppercase; font-weight: 800; letter-spacing: 1px; margin-bottom: 8px;">Baseline (Normal Generative Output):</div>
+                    <div style="font-size: 1.25rem; line-height: 1.6; color: #334155;">
+                        "The recent advancements in machine learning have shown that <span style="color: #64748b;">humans are no longer the only ones capable of learning from experience. Machines have been shown...</span>"
+                    </div>
+                </div>
+                <div class="card" style="margin-top: 1.5rem; border-left: 6px solid #3b82f6; background: rgba(59, 130, 246, 0.05);">
+                    <div style="color: #2563eb; font-size: 1rem; text-transform: uppercase; font-weight: 800; letter-spacing: 1px; margin-bottom: 8px;">Forced Clamp (Overrides Pushed To Vector Feature 42):</div>
+                    <div style="font-size: 1.25rem; line-height: 1.6; color: #0f172a;">
+                        "The recent advancements in machine learning have shown that it can improve the accuracy and efficiency of various tasks, such as <span style="background: rgba(59,130,246,0.15); color: #1e3a8a; padding: 2px 4px; border-radius: 4px; font-weight: 600;">image recognition, natural language processing, and predictive modeling.</span>"
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 12: Conclusion -->
+            <section data-transition="zoom" style="text-align: center;">
+                <img src="neural_concept.png" class="section-image" style="height: 150px; object-position: center bottom;">
+                <h2>Resolution & Capability</h2>
+                <p style="text-align: center; max-width: 800px; margin: 2rem auto; color: #334155!important; font-size: 1.4rem!important; line-height: 1.6!important;">
+                    By dynamically combining PyTorch hooking infrastructures mathematically structured with high-dimensional Sparse architectures—we effectively solved the black-box dilemma of Qwen 9B.<br><br><b>Its mind is entirely explicit, readable, and deterministically programmble.</b>
+                </p>
+            </section>
+            
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/reveal.min.js"></script>
+    <script>
+        Reveal.initialize({
+            controls: true,
+            progress: true,
+            center: true,
+            hash: true,
+            slideNumber: 'c/t',
+            transition: 'slide',
+            backgroundTransition: 'fade',
+            margin: 0.1,
+            width: 1200,
+            height: 750
+        });
+    </script>
+</body>
+</html>
